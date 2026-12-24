@@ -163,9 +163,11 @@ set ANTHROPIC_API_KEY=...
 finding-bridge confirm <id> --ai --ai-model <exact-model-id>
 ```
 
-Install garak in its own venv. garak 0.17.0 requires `anthropic<1.0.0`,
-and the `ai` extra pins a 1.x release, so the two cannot share one
-environment. The core install (no `ai` extra) is not affected.
+Install garak in its own venv. [garak 0.18.0](https://github.com/NVIDIA/garak/blob/v0.18.0/pyproject.toml)
+requires `anthropic<1.0.0` and the `ai` extra pins a 2.x release.
+The core install has no Anthropic dependency. If the SDK fails to start
+or the request fails, the CLI reports `ai-unavailable` and proceeds with
+the requested confirmation without the missing suggestion.
 
 The AI can suggest two things: a severity rationale, and taxonomy
 mappings. Both are **printed for you to weigh, never written**. You accept

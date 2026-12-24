@@ -2,26 +2,23 @@
 # wheel; the runtime installs only that wheel, hash-checked, and runs as a
 # non-root user with `finding-bridge` as the entrypoint.
 #
-# BASE IMAGE, DIGEST-PINNED. python:3.12-slim resolved to the OCI image
-# index below on 2026-08-25T07:15:05Z, read back from Docker Hub's registry
-# API (docker-content-digest header of /v2/library/python/manifests/3.12-slim;
-# the local Docker daemon was not running, so the pull-side read-back is
-# the CI build, which fails if the digest does not match). Both stages use
-# the same pinned base so Dependabot's docker ecosystem sees one line to bump.
+# Both stages pin the same python:3.12-slim image index (the Python floor).
+# Dependabot refreshes its digest. The container workflow compares the
+# pulled image digest with the pin before running the smoke test (D-092).
 #
 # THE KEY IS NEVER IN THE IMAGE. Nothing here copies, generates, or bakes a
 # sealing key. The key file is mounted at run time (see container.yml's
 # smoke row and SOP.md section 1). The layer scan in container.yml proves
 # it: no *.key, no fb.key, no Fernet-shaped token in any layer.
 
-FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea AS builder
+FROM python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 AS builder
 WORKDIR /src
 COPY pyproject.toml constraints.txt LICENSE NOTICE README.md ./
 COPY src ./src
 RUN python -m pip install --no-cache-dir --upgrade pip build \
  && python -m build --wheel --outdir /wheels
 
-FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea AS runtime
+FROM python:3.12-slim@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 AS runtime
 LABEL org.opencontainers.image.title="finding-bridge" \
       org.opencontainers.image.description="Turn AI red-team tool output into standard, sealed, provenance-stamped findings" \
       org.opencontainers.image.licenses="Apache-2.0" \

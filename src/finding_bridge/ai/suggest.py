@@ -116,8 +116,8 @@ def _ai_provenance(system: str, payload: dict, response_text: str, model: str) -
 
 
 def _ask(system: str, payload: dict, model: str) -> tuple[str, dict]:
-    client = _client(model)
     try:
+        client = _client(model)
         response = client.messages.create(
             model=model,
             max_tokens=MAX_TOKENS,

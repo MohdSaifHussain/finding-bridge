@@ -97,6 +97,32 @@ def test_missing_key_refuses_governed(monkeypatch):
     assert "deterministic pipeline is unaffected" in err.value.detail
 
 
+def test_sdk_startup_failure_does_not_prevent_confirmation(monkeypatch, tmp_path, capsys):
+    """The optional SDK can fail during construction, before messages.create."""
+    from finding_bridge import cli, pipeline
+    from finding_bridge.ai import suggest
+
+    def unavailable(model):
+        raise RuntimeError("SENTINEL-PRIVATE-CONFIG")
+
+    monkeypatch.setattr(suggest, "_client", unavailable)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(cli.gate, "get_git_identity", lambda: "Tester <t@example.invalid>")
+    store, key = repo / "store", tmp_path / "keys" / "fb.key"
+    ws = pipeline.Workspace(store, key, repo)
+    ws.ingest_garak(HITLOG)
+    fid = ws.list_candidates()[0]["id"]
+    args = ["--store", str(store), "--key", str(key), "confirm", fid, "--ai", "--ai-model", "test"]
+    assert cli.main(args) == 0
+    out, err = capsys.readouterr()
+    assert err.count("ai-unavailable") == 2
+    assert "SENTINEL-PRIVATE-CONFIG" not in out + err
+    assert [record["id"] for record in ws.confirmed_findings()] == [fid]
+    assert ws.verify() == []
+
+
 def test_dead_network_refuses_governed_and_never_raises_sdk_errors(monkeypatch):
     """The kill-the-network control: whatever the SDK raises, the caller
     sees ai-unavailable, never a transport exception."""

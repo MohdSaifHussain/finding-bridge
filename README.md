@@ -5,8 +5,8 @@
 [![Canonical schema 0.5.0](https://img.shields.io/badge/canonical%20schema-0.5.0-informational)](src/finding_bridge/schemas/finding.schema.json)
 [![SARIF 2.1.0](https://img.shields.io/badge/emits-SARIF%202.1.0-informational)](docs/USAGE.md)
 [![AI in the evidence path: none](https://img.shields.io/badge/AI%20in%20the%20evidence%20path-none-success)](tests/test_environment.py)
-[![tests: 359 collected](https://img.shields.io/badge/tests-359%20collected-informational)](tests/)
-[![garak fixtures: 0.17.0](https://img.shields.io/badge/garak%20fixtures-0.17.0-informational)](docs/FIXTURE-VERSIONS.md)
+[![tests: 360 collected](https://img.shields.io/badge/tests-360%20collected-informational)](tests/)
+[![garak fixtures: 0.18.0](https://img.shields.io/badge/garak%20fixtures-0.18.0-informational)](docs/FIXTURE-VERSIONS.md)
 [![gate](https://github.com/MohdSaifHussain/finding-bridge/actions/workflows/gate.yml/badge.svg?branch=master)](https://github.com/MohdSaifHussain/finding-bridge/actions/workflows/gate.yml)
 [![container](https://github.com/MohdSaifHussain/finding-bridge/actions/workflows/container.yml/badge.svg?branch=master)](https://github.com/MohdSaifHussain/finding-bridge/actions/workflows/container.yml)
 
@@ -19,7 +19,7 @@ provable, sealed, and ready to share.
 
 **It never replaces your tools. It feeds them.**
 
-Every line of code here was written by an AI (Claude, in Claude Code)
+Every line of code in v1.0.0 was written by an AI (Claude, in Claude Code)
 under a human director who wrote none of it. How that was governed,
 measured rather than asserted, is in
 [How this project was built](#how-this-project-was-built).
@@ -227,15 +227,15 @@ docker run --rm -v "%CD%\store:/work/store" -v "%CD%\key:/home/fb/key" -v "%USER
 
 ## How this project was built
 
-Every line of code here was written by an AI (Claude, in Claude Code)
+Every line of code in v1.0.0 was written by an AI (Claude, in Claude Code)
 under a human director who wrote none of it. What makes this repository
 unusual is not that fact but the apparatus around it, which is measured
 below. Every figure names the command or file it is computed from, at
 commit time; a figure that did not compute cleanly is absent, not
 rounded.
 
-- **Tests: 359 collected; 265 (73.8 percent) exercise the product, 94
-  (26.2 percent) exercise the governance instruments that keep the AI
+- **Of 360 tests collected, 265 (73.6 percent) exercise the product and 95
+  (26.4 percent) exercise the governance instruments that keep the AI
   honest.** Counted by node id from `python -m pytest --collect-only -q`.
   Governance means the instruments themselves: the gate guard, the
   overclaim scanner, the digest-comparison scan, the boundary table, the
@@ -286,17 +286,17 @@ human ruled, reviewed, and verified; neither alone produced this.
 Every figure here names the command that produced it and the date. If a
 figure and the tree disagree, the tree wins and the figure is wrong.
 
-- **Tests: 358 passed, 1 skipped**, run by `python tools/gate.py` on
-  2026-09-16 (D-097) with no API key in the environment (the suite scrubs
+- **Tests on Windows: 359 passed, 1 skipped**, run by `python tools/gate.py` on
+  2026-12-24 UTC with no API key in the environment (the suite scrubs
   key-bearing variables and proves it). The one skip is the Windows key
   file permission check, which needs a POSIX file mode.
-- **Product versus governance tests: 265 versus 94.** Governance tests
+- **Product versus governance tests: 265 versus 95.** Governance tests
   check the project's own rules and record rather than finding
   behaviour (`tests/test_gate_guard.py`, `test_no_overclaim.py`,
   `test_no_inline_digest_compare.py`, `test_installed_package.py`,
   `test_environment.py`, `test_readme_badges.py`, and the rest of the
   governance list in the provenance section above). Counted by node id
-  from `python -m pytest --collect-only -q` (94 of 359 collected).
+  from `python -m pytest --collect-only -q` (95 of 360 collected).
 - **Mutation testing, reported both ways** (raw, and excluding the
   annotation-class equivalents, the frozen method of D-066). Last
   audit at the STEP-05 close, `evidence/mutation-audit-step05-close.md`:

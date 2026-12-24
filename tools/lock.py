@@ -37,19 +37,18 @@ REPO = Path(__file__).resolve().parent.parent
 LOCK = REPO / "constraints.txt"
 EXIT_OK, EXIT_DRIFT, EXIT_COULD_NOT_RUN = 0, 1, 2
 
-# Versions a fresh Python 3.14 venv resolved for the built wheel on 2026-08-25,
-# plus the Python 3.12 conditional dependency the 3.12 image exposed.
+# Keep these versions in step with reviewed Dependabot changes to constraints.txt.
 PINS: dict[str, str] = {
     "attrs": "26.1.0",
     "cffi": "2.1.1",
-    "cryptography": "50.0.0",
+    "cryptography": "51.0.1",
     "jsonschema": "4.26.0",
     "jsonschema-specifications": "2025.9.1",
-    "pycparser": "3.0",
+    "pycparser": "3.12",
     "referencing": "0.37.0",
     "rfc3339-validator": "0.1.4",
     "rfc8785": "0.1.4",
-    "rpds-py": "2026.6.3",
+    "rpds-py": "2026.9.1",
     "six": "1.17.0",
     # referencing needs typing-extensions on Python < 3.13 (F-7: the 3.14 venv
     # that resolved these pins never saw it; the 3.12 image did). Pinned for
@@ -136,7 +135,7 @@ def main(argv: list[str]) -> int:
     date = datetime.now(UTC).date().isoformat()
     fresh = render(hashes, date)
     if mode == "write":
-        LOCK.write_text(fresh, encoding="utf-8")
+        LOCK.write_text(fresh, encoding="utf-8", newline="\n")
         print(f"constraints.txt written: {len(PINS)} packages, {len(hash_lines(fresh))} hashes")
         return EXIT_OK
     problems = check(LOCK.read_text(encoding="utf-8"), fresh)

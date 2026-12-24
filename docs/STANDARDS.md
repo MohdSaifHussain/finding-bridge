@@ -19,7 +19,14 @@ safe metadata preview"; the chain is tamper-evident with the OB-4 bound.
 | OWASP GenAI Red Teaming Guide | Version 1.0, January 23, 2025 (title page) | 2026-08-25 | https://genai.owasp.org/resource/genai-red-teaming-guide/ (download id 44859) | PDF, 2,738,142 bytes, 77 pages; successor last checked 2026-08-25 (none) |
 | Google Secure AI Framework (SAIF) risks | saif-data repository at commit `fe77c44481528b42d01516db9eb75d08054ca21f` (main, 2026-08-25); the risks page at saif.google | 2026-08-25 | https://github.com/google/saif-data (`yaml/risks.yaml`, 39,743 bytes) and https://saif.google/secure-ai-framework/risks | 15 risks with ids; successor last checked 2026-08-25 (main branch head is the pin) |
 | MITRE ATLAS | 5.6.0 (`version:` line of the data file) | 2026-08-25 | https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS.yaml | 452,399 bytes; 170 techniques and sub-techniques under `matrices[0].techniques`; successor last checked 2026-08-25 (main branch head is the pin) |
-| NIST AI 600-1, Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile | July 2024, DOI 10.6028/NIST.AI.600-1 | 2026-08-25 | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf | PDF, 1,174,643 bytes, 64 pages; successor last checked 2026-08-25 (none) |
+| NIST AI 600-1, Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile | July 26, 2024, DOI 10.6028/NIST.AI.600-1 | 2026-08-25 | https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf | PDF, 1,174,643 bytes, 64 pages. Successor last checked 2026-12-24 UTC (none listed). |
+
+Re-check for #35 on 2026-12-24 UTC. The framework landing page stopped
+naming 600-1. The [NIST resources list](https://www.nist.gov/itl/si-risk-management-framework/si-risk-management-framework-resources)
+still links the July 2024 profile and lists the December 2026 draft of
+SP 2400-101 separately. The [publication record](https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence)
+confirms the original DOI and publication date. The check now follows
+the resources list. The edition and the action mappings below stay the same.
 
 Fetch note: OWASP's site returned 403 to a plain fetcher in the prior
 session. With a browser user-agent every OWASP page and all three PDFs
@@ -211,7 +218,7 @@ alignment into it.
 ## Stated limits found by real data (W6c, D-079 and D-081)
 
 - `source_tool_version` stays null for garak records: the hitlog carries
-  no version field in any release seen (through 0.17.0); garak 0.16.0
+  no version field in any release checked (through 0.18.0). garak 0.16.0
   and 0.17.0 write `garak_version` into the sibling `report.jsonl`, a
   different file. A `--source-tool-version` flag is proposed, not built.
 - garak per-message facts `lang`, `data_type`, `data_path`,
