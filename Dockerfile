@@ -2,12 +2,9 @@
 # wheel; the runtime installs only that wheel, hash-checked, and runs as a
 # non-root user with `finding-bridge` as the entrypoint.
 #
-# BASE IMAGE, DIGEST-PINNED. python:3.12-slim resolved to the OCI image
-# index below on 2026-08-25T07:15:05Z, read back from Docker Hub's registry
-# API (docker-content-digest header of /v2/library/python/manifests/3.12-slim;
-# the local Docker daemon was not running, so the pull-side read-back is
-# the CI build, which fails if the digest does not match). Both stages use
-# the same pinned base so Dependabot's docker ecosystem sees one line to bump.
+# Both stages pin the same python:3.12-slim image index (the Python floor).
+# Dependabot refreshes its digest. The container workflow compares the
+# pulled image digest with the pin before running the smoke test (D-092).
 #
 # THE KEY IS NEVER IN THE IMAGE. Nothing here copies, generates, or bakes a
 # sealing key. The key file is mounted at run time (see container.yml's

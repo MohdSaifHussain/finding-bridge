@@ -10,7 +10,7 @@
 #
 # Maintained by tools/lock.py (--check detects drift). Hashes from
 # https://pypi.org/pypi/<name>/<version>/json (every file of the release,
-# all platforms), fetched 2026-08-25. rfc8785 and cryptography sit in the
+# all platforms), fetched 2026-12-24. rfc8785 and cryptography sit in the
 # hash/sealing path: a MAJOR bump of either stops for the director's
 # ruling regardless of a green gate (STEP-06 W5b standing rule).
 attrs==26.1.0 \
