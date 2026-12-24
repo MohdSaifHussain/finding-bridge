@@ -19,9 +19,9 @@ SIGNALS, read-only, public:
   - OWASP Top 10 for LLM Applications: the genai.owasp.org resources index,
     largest edition year named, compared to the pinned 2026.
   - MITRE ATLAS: the `version:` line of dist/ATLAS.yaml on main.
-  - NIST AI 600-1: the stable NIST AI RMF page (found by the director after
-    the CSRC page flickered 200/404), which names the released profile and
-    its DOI; fires only on revised/withdrawn/superseded or a newer 600-x.
+  - NIST AI 600-1: the NIST RMF resources list. A revision, withdrawal,
+    supersession or higher 600-x number triggers manual review. A missing
+    entry means the signal could not be checked.
   MANUALLY-CHECKED-ONLY (no reliable machine signal; stated, not scraped):
   the OWASP GenAI Red Teaming Guide (the index carries no version) and SAIF
   (saif-data's head moves with every edit; a commit is not an edition).
@@ -33,12 +33,12 @@ closing it after checking is correct and cheap. A shape change on an
 unreleased main branch is invisible here. A network failure is reported
 as could-not-check, never as "current".
 
-IDEMPOTENT: an open issue whose title carries the same version means
-nothing is opened. Labels: fixture-currency, standards-currency.
+IDEMPOTENT: an open issue for the same observed release or standard
+suppresses creation. A dry run previews triggers without invoking gh.
 This is currency checking, not the audit (D-027): it stays out of the gate.
 
 EXIT: 0 nothing due or issues opened; 1 a signal could not be checked
-(network); 2 usage.
+or an issue could not be opened; 2 usage.
 """
 
 from __future__ import annotations
@@ -57,6 +57,9 @@ FIXTURE_VERSIONS = REPO / "docs" / "FIXTURE-VERSIONS.md"
 STANDARDS = REPO / "docs" / "STANDARDS.md"
 OWNER_REPO = "MohdSaifHussain/finding-bridge"
 UA = {"User-Agent": "finding-bridge-currency-check"}
+NIST_RESOURCES = (
+    "https://www.nist.gov/itl/si-risk-management-framework/si-risk-management-framework-resources"
+)
 
 
 def _get(url: str) -> str:
@@ -87,6 +90,29 @@ def latest_garak() -> tuple[str, str]:
         return d["info"]["version"], "pypi"
 
 
+def nist_signal(page: str) -> tuple[str, bool]:
+    """Read profile numbers and status from the resources list, item by item."""
+    profiles = set()
+    status = None
+    for item in re.split(r"</(?:li|p|tr)>", page, flags=re.I):
+        text = html.unescape(re.sub(r"<[^>]+>", " ", item))
+        text = " ".join(text.split())
+        for match in re.finditer(r"\bNIST[ -]*AI[ -]*600\s*[-‑–]\s*(\d+)\b", text, re.I):
+            number = int(match[1])
+            profiles.add(number)
+            if number == 1:
+                # A revision to the next resource must not flag this one (#35).
+                tail = text[match.end() :].split(".", 1)[0]
+                flag = re.search(r"\b(revised|withdrawn|superseded)\b", tail, re.I)
+                if flag:
+                    status = flag[1].lower()
+    if status:
+        return f"600-1 {status}", True
+    if profiles and max(profiles) > 1:
+        return f"600-{max(profiles)}", True
+    return ("600-1" if 1 in profiles else "?"), False
+
+
 def standards_signals() -> list[tuple[str, str, str, bool]]:
     """(name, pinned, observed, newer?) for the machine-checkable pins."""
     out = []
@@ -104,30 +130,19 @@ def standards_signals() -> list[tuple[str, str, str, bool]]:
     m = re.search(r"^version:\s*([\d.]+)", atlas, re.M)
     obs = m.group(1) if m else "?"
     out.append(("MITRE ATLAS", "5.6.0", obs, bool(m) and vtuple(obs) > vtuple("5.6.0")))
-    # NIST AI 600-1: the CSRC publication page flickered 200/404 on
-    # 2026-08-25, so it is not used. The director found the stable page,
-    # https://www.nist.gov/itl/ai-risk-management-framework, which names
-    # the released profile ("On July 26, 2024, NIST released NIST-AI-600-1")
-    # and links its DOI. Conservative signal: fire only if that page marks
-    # 600-1 revised / withdrawn / superseded, or names a newer NIST-AI-600-x.
-    page = _get("https://www.nist.gov/itl/ai-risk-management-framework")
-    # match on TEXT, not markup: the page wraps "NIST-AI-" and "600-1" in spans
-    flat = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page)))
-    names_600_1 = bool(re.search(r"NIST-?AI-?\s?600-1", flat))
-    newer = sorted({int(x) for x in re.findall(r"NIST-?AI-?\s?600-(\d+)", flat) if int(x) > 1})
-    flagged = bool(re.search(r"600-1[^.]{0,120}(revised|withdrawn|superseded)", flat, re.I))
-    observed = "600-1 released July 26, 2024" if names_600_1 else "600-1 not named"
-    if newer:
-        observed += f"; newer profile named: 600-{newer[0]}"
-    if flagged:
-        observed += "; marked revised/withdrawn/superseded"
-    out.append(
-        ("NIST AI 600-1", "600-1 (July 2024)", observed, bool(newer) or flagged or not names_600_1)
-    )
+    observed, review = nist_signal(_get(NIST_RESOURCES))
+    out.append(("NIST AI 600-1", "600-1 (July 2024)", observed, review))
     return out
 
 
-def open_issue_exists(label: str, version: str) -> bool:
+def issue_key(title: str) -> str:
+    """Use the observed release, independent of the previous pin."""
+    if title.startswith("garak "):
+        return title.partition(":")[0]
+    return title.rsplit(", pinned ", 1)[0]
+
+
+def open_issue_exists(label: str, title: str) -> bool:
     proc = subprocess.run(
         [
             "gh",
@@ -147,14 +162,14 @@ def open_issue_exists(label: str, version: str) -> bool:
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip())
-    return any(version in i["title"] for i in json.loads(proc.stdout or "[]"))
+    return any(issue_key(title) == issue_key(i["title"]) for i in json.loads(proc.stdout))
 
 
 def open_issue(label: str, title: str, body: str, dry_run: bool) -> str:
-    if open_issue_exists(label, title.split(":")[-1].strip()):
-        return "already-open"
     if dry_run:
         return "WOULD-OPEN"
+    if open_issue_exists(label, title):
+        return "already-open"
     proc = subprocess.run(
         [
             "gh",
@@ -206,11 +221,12 @@ def main(argv: list[str]) -> int:
     if a.selftest:
         assert vtuple("0.16.0") > vtuple("0.15.1") and vtuple("v0.16.0") == vtuple("0.16.0")
         assert re.match(r"\d+\.\d+\.\d+", pinned_garak())
-        # the duplicate detector must SEE a matching open title
-        fake = [{"title": "garak 9.9.9 released: re-check fixture currency"}]
-        assert any("9.9.9" in i["title"] for i in fake) and not any(
-            "1.2.3" in i["title"] for i in fake
-        )
+        title = "garak 0.17.1 released: re-check fixture currency (pinned 0.17.0)"
+        assert issue_key(title) != issue_key(title.replace("0.17.1", "0.18.0"))
+        assert issue_key(title) == issue_key(title.replace("0.17.0", "0.16.0"))
+        assert nist_signal("NIST-AI-<span>600-1</span>") == ("600-1", False)
+        assert nist_signal("Resources") == ("?", False)
+        assert nist_signal("NIST AI 600-1 withdrawn") == ("600-1 withdrawn", True)
         print("currency selftest: ok (pin parsed; duplicate detector discriminates by version)")
         return 0
     rc = 0
@@ -232,14 +248,17 @@ def main(argv: list[str]) -> int:
         rc = 1
     try:
         for name, pinned, observed, newer in standards_signals():
-            if newer:
+            if observed == "?":
+                print(f"standards: {name}: could-not-check (no version found in source)")
+                rc = 1
+            elif newer:
                 res = open_issue(
                     "standards-currency",
-                    f"{name}: newer edition observed ({observed}), pinned {pinned}",
+                    f"{name}: review required ({observed}), pinned {pinned}",
                     f"Machine signal for {name}: observed {observed}, pinned {pinned}. "
-                    "Re-pin per D-076 (publication date and successor-check date on the "
-                    "row in docs/STANDARDS.md), "
-                    "keep the superseded row, state the delta.",
+                    "Verify whether this changes the pinned edition. Update the successor-check "
+                    "date in docs/STANDARDS.md per D-076. If superseded, keep the previous row, "
+                    "record the successor's publication date and state the delta.",
                     a.dry_run,
                 )
                 print(f"standards: {name}: pinned {pinned}, observed {observed}: {res}")

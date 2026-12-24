@@ -10,7 +10,19 @@ against. The second half is the real-data drill (examples/04-real-data),
 whose re-run refreshes this table. tests/test_real_shapes.py fails if a
 garak fixture is missing from it.
 
-Pinned garak version: 0.17.0 (machine-read by tools/currency_check.py, D-090)
+Pinned garak version: 0.18.0 (machine-read by tools/currency_check.py, D-090)
+
+Checked 2026-12-24 (UTC) for #20. The hitlog writer in
+[`v0.17.0`](https://github.com/NVIDIA/garak/blob/v0.17.0/garak/evaluators/base.py),
+[`v0.17.1`](https://github.com/NVIDIA/garak/blob/v0.17.1/garak/evaluators/base.py)
+and [`v0.18.0`](https://github.com/NVIDIA/garak/blob/v0.18.0/garak/evaluators/base.py)
+writes the same 13 fields. The new hit@k metric goes into the evaluation
+report. The [Message, Turn and Conversation fields](https://github.com/NVIDIA/garak/blob/v0.18.0/garak/attempt.py)
+are unchanged across these tags. The prompt still carries
+`turns[].content` and the output is a Message, as in
+`garak.v0_16_0.synthetic.hitlog.jsonl`. No fixture change was needed.
+This was a source comparison and a run of `tests/test_real_shapes.py`.
+Example 05 remains the latest real-data drill (0.17.0).
 
 0.17.0 checked 2026-09-16 by comparing garak's source at tags v0.16.0 and
 v0.17.0: the hitlog code (`garak/evaluators/base.py`) changed by one
